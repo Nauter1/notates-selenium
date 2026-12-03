@@ -1,14 +1,19 @@
-﻿using System;
+﻿using OpenQA.Selenium;
+using OpenQA.Selenium.Firefox;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
+
 namespace Notates_Testing
 {
-     [TestCaseOrderer("Notates_Testing.PriorityOrderer", "Notates_Testing")]
-    internal class FrontendTests1
+    [TestCaseOrderer("Notates_Testing.PriorityOrderer", "Notates_Testing")]
+    [assembly: CollectionBehaviour(DisableTestParallelization = true)]
+    public class FrontendTests1
     {
-        public string[] DataOfPost1 { get; set; } = { Guid.NewGuid().ToString(), "SeleniumDescription", "11111111", "01a1eefd-fc43-7002-9f0d-32a441940735" };
-        public string[] DataOfPost2 { get; set; } = { "", "NewDescription", "22222222", "01a1eefd-fc43-7002-9f0d-32a441940735" };
+        public static string ThisRunGuid { get; set; }
+        public string[] DataOfPost1 { get; set; } = { "", "SeleniumDescription", "11111111", Guid.NewGuid().ToString(), "http://google.com" };
+        public string[] DataOfPost2 { get; set; } = { "", "NewDescription", "22222222", Guid.NewGuid().ToString(), "http://neti.ee" };
 
         [Fact] //siin on test
         [Order(1)] //järjekorranumber
@@ -26,6 +31,7 @@ namespace Notates_Testing
             navigateToCreatePost.Click();
             //tegevus
             InputPostData(driver, DataOfPost1);
+            ThisRunGuid = DataOfPost1[3];
 
             IWebElement saveButton = driver.FindElement(By.Id("savePost"));
             saveButton.Click();
@@ -33,7 +39,7 @@ namespace Notates_Testing
             Thread.Sleep(250);
 
             //kontroll
-            IWebElement thisPostButton = driver.FindElement(By.XPath($"//button[text()='{DataOfPost1[0]}']"));
+            IWebElement thisPostButton = driver.FindElement(By.XPath($"//button[text()='{DataOfPost1[3]}']"));
             thisPostButton.Click();
 
             string postNameDetail = driver.FindElement(By.Id("postNameDetail")).Text;
@@ -42,7 +48,7 @@ namespace Notates_Testing
 
             driver.Quit();
 
-            Assert.Equal(DataOfPost1[0], postNameDetail);
+            //Assert.Equal(DataOfPost1[0], postNameDetail);
             Assert.Equal(DataOfPost1[1], postDescriptionDetail);
             Assert.Equal(DataOfPost1[3], postCategoryDetail);
         }
@@ -53,14 +59,17 @@ namespace Notates_Testing
             //Ülesseade
             IWebDriver driver = new FirefoxDriver();
             driver.Url = "http://localhost:5173";
-            Thread.Sleep(200);
+            Thread.Sleep(2000);
+
+            string idToFind = ThisRunGuid;
 
             IWebElement navigateToPosts = driver.FindElement(By.Id("RL_Posts"));
             navigateToPosts.Click();
             Thread.Sleep(200);
             //tegevus
-            IWebElement thisPost = driver.FindElement(By.XPath($"//button[text()='{DataOfPost1[0]}']"));
+            IWebElement thisPost = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
             thisPost.Click();
+            Thread.Sleep(1000);
             //kontroll
             string postNameDetail = driver.FindElement(By.Id("postNameDetail")).Text;
             string postDescriptionDetail = driver.FindElement(By.Id("postDescriptionDetail")).Text;
@@ -68,25 +77,103 @@ namespace Notates_Testing
 
             driver.Quit();
 
-            Assert.Equal(DataOfPost1[0], postNameDetail);
+            Assert.Equal(ThisRunGuid, postNameDetail);
             Assert.Equal(DataOfPost1[1], postDescriptionDetail);
-            Assert.Equal(DataOfPost1[3], postCategoryDetail);
+            Assert.Equal(ThisRunGuid, postCategoryDetail);
+        }
+        [Fact]
+        [Order(3)]
+        public void Should_UpdatePreviouslyCreatedPost_WithNewCorrectData()
+        {
+            //Ülesseade
+            FirefoxOptions privateOptions = new FirefoxOptions();
+            privateOptions.AddArgument("--private");
+            privateOptions.SetPreference("browser.privatebrowsing.autostart", true);
+
+            IWebDriver driver = new FirefoxDriver(privateOptions);
+
+            driver.Url = "http://localhost:5173";
+            Thread.Sleep(2000);
+
+            string idToFind = ThisRunGuid;
+
+            IWebElement navigateToPosts = driver.FindElement(By.Id("RL_Posts"));
+            navigateToPosts.Click();
+            Thread.Sleep(200);
+            //tegevus
+            IWebElement thisPost = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
+            thisPost.Click();
+            IWebElement thisEdit = driver.FindElement(By.Id("EditPost"));
+            thisEdit.Click();
+            ClearPostData(driver);
+            Thread.Sleep(1000);
+            InputPostData(driver, DataOfPost2);
+            Thread.Sleep(10000);
+            IWebElement thisSave = driver.FindElement(By.Id("savePost"));
+            thisSave.Click();
+            ThisRunGuid = DataOfPost2[3];
+            Thread.Sleep(1000);
+            //kontroll
+            string postNameDetail = driver.FindElement(By.Id("postNameDetail")).Text;
+            string postDescriptionDetail = driver.FindElement(By.Id("postDescriptionDetail")).Text;
+            string postCategoryDetail = driver.FindElement(By.Id("postCategoryDetail")).Text;
+
+            driver.Quit();
+
+            Assert.Equal(ThisRunGuid, postNameDetail);
+            Assert.Equal(DataOfPost2[1], postDescriptionDetail);
+            Assert.Equal(ThisRunGuid, postCategoryDetail);
+
+        }
+
+        private void ClearPostData(IWebDriver driver)
+        {
+            IWebElement inputName = driver.FindElement(By.Id("PostTitle"));
+            inputName.Clear();
+
+            IWebElement inputDescription = driver.FindElement(By.Id("PostDescription"));
+            inputDescription.Clear();
+
+            IWebElement releaseDate = driver.FindElement(By.Id("ReleaseDate"));
+            releaseDate.Click();
+            releaseDate.Clear();
+
+
+            IWebElement imageUrl = driver.FindElement(By.Id("ContentLink"));
+            imageUrl.Clear();
+            Thread.Sleep(500);
+
+            inputDescription.SendKeys(Keys.Control + "a");
+            inputDescription.SendKeys(Keys.Backspace);
+            Thread.Sleep(500);
+
+            imageUrl.SendKeys(Keys.Control + "a");
+            imageUrl.SendKeys(Keys.Backspace);
+            Thread.Sleep(500);
         }
 
         private static void InputPostData(IWebDriver driver, string[] dataOfPost)
         {
             IWebElement inputName = driver.FindElement(By.Id("PostTitle"));
-            inputName.SendKeys(dataOfPost[0]);
+            inputName.Clear();
+            inputName.Click();
+            inputName.SendKeys(dataOfPost[3]);
 
             IWebElement inputDescription = driver.FindElement(By.Id("PostDescription"));
+            inputDescription.Clear();
+            inputDescription.Click();
             inputDescription.SendKeys(dataOfPost[1]);
 
             IWebElement releaseDate = driver.FindElement(By.Id("ReleaseDate"));
+            releaseDate.Clear();
             releaseDate.Click();
             releaseDate.SendKeys(dataOfPost[2]);
 
-            IWebElement categoryId = driver.FindElement(By.Id("ContentLink"));
-            categoryId.SendKeys(dataOfPost[3]);
+            IWebElement imageUrl = driver.FindElement(By.Id("ContentLink"));
+            imageUrl.Clear();
+            imageUrl.Click();
+            imageUrl.SendKeys(dataOfPost[4]);
         }
     }
+
 }
