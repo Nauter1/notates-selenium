@@ -42,15 +42,15 @@ namespace Notates_Testing
             IWebElement thisPostButton = driver.FindElement(By.XPath($"//button[text()='{DataOfPost1[3]}']"));
             thisPostButton.Click();
 
-            string postNameDetail = driver.FindElement(By.Id("postNameDetail")).Text;
+            string postTitleDetail = driver.FindElement(By.Id("postTitleDetail")).Text;
             string postDescriptionDetail = driver.FindElement(By.Id("postDescriptionDetail")).Text;
-            string postCategoryDetail = driver.FindElement(By.Id("postCategoryDetail")).Text;
+            string postContentDetail = driver.FindElement(By.Id("postContentDetail")).Text;
 
             driver.Quit();
 
-            //Assert.Equal(DataOfPost1[0], postNameDetail);
+            //Assert.Equal(DataOfPost1[0], postTitleDetail);
             Assert.Equal(DataOfPost1[1], postDescriptionDetail);
-            Assert.Equal(DataOfPost1[3], postCategoryDetail);
+            Assert.Equal(DataOfPost1[3], postContentDetail);
         }
         [Fact]
         [Order(2)]
@@ -71,15 +71,15 @@ namespace Notates_Testing
             thisPost.Click();
             Thread.Sleep(1000);
             //kontroll
-            string postNameDetail = driver.FindElement(By.Id("postNameDetail")).Text;
+            string postTitleDetail = driver.FindElement(By.Id("postTitleDetail")).Text;
             string postDescriptionDetail = driver.FindElement(By.Id("postDescriptionDetail")).Text;
-            string postCategoryDetail = driver.FindElement(By.Id("postCategoryDetail")).Text;
+            string postContentDetail = driver.FindElement(By.Id("postContentDetail")).Text;
 
             driver.Quit();
 
-            Assert.Equal(ThisRunGuid, postNameDetail);
+            Assert.Equal(ThisRunGuid, postTitleDetail);
             Assert.Equal(DataOfPost1[1], postDescriptionDetail);
-            Assert.Equal(ThisRunGuid, postCategoryDetail);
+            Assert.Equal(ThisRunGuid, postContentDetail);
         }
         [Fact]
         [Order(3)]
@@ -114,18 +114,69 @@ namespace Notates_Testing
             ThisRunGuid = DataOfPost2[3];
             Thread.Sleep(1000);
             //kontroll
-            string postNameDetail = driver.FindElement(By.Id("postNameDetail")).Text;
+            string postTitleDetail = driver.FindElement(By.Id("postTitleDetail")).Text;
             string postDescriptionDetail = driver.FindElement(By.Id("postDescriptionDetail")).Text;
-            string postCategoryDetail = driver.FindElement(By.Id("postCategoryDetail")).Text;
+            string postContentDetail = driver.FindElement(By.Id("postContentDetail")).Text;
 
             driver.Quit();
 
-            Assert.Equal(ThisRunGuid, postNameDetail);
+            Assert.Equal(ThisRunGuid, postTitleDetail);
             Assert.Equal(DataOfPost2[1], postDescriptionDetail);
-            Assert.Equal(ThisRunGuid, postCategoryDetail);
+            Assert.Equal(ThisRunGuid, postContentDetail);
 
         }
+        [Fact]
+        [Order(4)]
+        public void Should_DeletePreviouslyCreatedPost_WhenPostFound()
+        {
+            bool canAssert = false;
+            //Ülesseade
+            IWebDriver driver = new FirefoxDriver();
+            driver.Url = "http://localhost:5173";
+            Thread.Sleep(2000);
 
+            string idToFind = ThisRunGuid;
+
+            IWebElement navigateToPosts = driver.FindElement(By.Id("RL_Posts"));
+            navigateToPosts.Click();
+            Thread.Sleep(200);
+            //tegevus
+            IWebElement thisPost = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
+            thisPost.Click();
+            Thread.Sleep(1000);
+            //kontroll
+            string postTitleDetail = driver.FindElement(By.Id("postTitleDetail")).Text;
+            string postDescriptionDetail = driver.FindElement(By.Id("postDescriptionDetail")).Text;
+            string postContentDetail = driver.FindElement(By.Id("postContentDetail")).Text;
+            bool isFound = false;
+            if (postTitleDetail == ThisRunGuid && postDescriptionDetail == DataOfPost2[1] && postContentDetail == ThisRunGuid)
+            {
+                canAssert = true;
+
+                IWebElement DeleteThis = driver.FindElement(By.Id("DeletePost"));
+                DeleteThis.Click();
+                //Thread.Sleep(1000);
+                WebDriverWait wait = new WebDriverWait(driver, TimeSpan.FromSeconds(1));
+                IAlert alert = wait.Until(d => d.SwitchTo().Alert());
+                Thread.Sleep(2000);
+                alert.Accept();
+                Thread.Sleep(1000);
+                var elementes = driver.FindElements(By.TagName("button"));
+                foreach (IWebElement driveritem in elementes)
+                {
+                    if(driveritem.Text == ThisRunGuid)
+                    {
+                        isFound = true;
+                        break;
+                    }
+                }
+            }
+
+            //ässört
+            Assert.True(canAssert);
+            Assert.False(isFound);
+            driver.Quit();
+        }
         private void ClearPostData(IWebDriver driver)
         {
             IWebElement inputName = driver.FindElement(By.Id("PostTitle"));
