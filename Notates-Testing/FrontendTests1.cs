@@ -1,5 +1,6 @@
 ﻿using OpenQA.Selenium;
 using OpenQA.Selenium.Firefox;
+using OpenQA.Selenium.Support.UI;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -39,7 +40,7 @@ namespace Notates_Testing
             Thread.Sleep(250);
 
             //kontroll
-            IWebElement thisPostButton = driver.FindElement(By.XPath($"//button[text()='{DataOfPost1[1]}']"));
+            IWebElement thisPostButton = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
             thisPostButton.Click();
 
             string postTitleDetail = driver.FindElement(By.Id("postTitleDetail")).Text;
@@ -50,7 +51,7 @@ namespace Notates_Testing
 
             //Assert.Equal(DataOfPost1[0], postTitleDetail);
             Assert.Equal(DataOfPost1[1], postDescriptionDetail);
-            Assert.Equal(DataOfPost1[3], postContentDetail);
+            Assert.Equal(DataOfPost1[4], postContentDetail);
         }
         [Fact]
         [Order(2)]
@@ -122,7 +123,7 @@ namespace Notates_Testing
 
             Assert.Equal(ThisRunGuid, postTitleDetail);
             Assert.Equal(DataOfPost2[1], postDescriptionDetail);
-            Assert.Equal(DataOfPost1[4], postContentDetail);
+            Assert.Equal(DataOfPost2[4], postContentDetail);
 
         }
         [Fact]
@@ -141,7 +142,7 @@ namespace Notates_Testing
             navigateToPosts.Click();
             Thread.Sleep(200);
             //tegevus
-            IWebElement thisPost = driver.FindElement(By.XPath($"//button[text()='{DataOfPost2[1]}']"));
+            IWebElement thisPost = driver.FindElement(By.XPath($"//button[text()='{ThisRunGuid}']"));
             thisPost.Click();
             Thread.Sleep(1000);
             //kontroll
@@ -149,7 +150,7 @@ namespace Notates_Testing
             string postDescriptionDetail = driver.FindElement(By.Id("postDescriptionDetail")).Text;
             string postContentDetail = driver.FindElement(By.Id("postContentDetail")).Text;
             bool isFound = false;
-            if (postTitleDetail == DataOfPost2[1] && postDescriptionDetail == DataOfPost2[2] && postContentDetail == DataOfPost2[4])
+            if (postTitleDetail == ThisRunGuid && postDescriptionDetail == DataOfPost2[1] && postContentDetail == DataOfPost2[4])
             {
                 canAssert = true;
 
